@@ -30,8 +30,8 @@ TEMPERATURE_LED_REDUCTION_FACTOR = 0.5
 TEMPERATURE_LED_MIN_PCT = 20.0
 TEMPERATURE_LED_STEP_PCT = 10.0
 TEMPERATURE_RECOVERY_MARGIN_C = 0.5
-SOFT_TEMPERATURE_ADJUSTMENT_INTERVAL_S = 300.0
-SOFT_TEMPERATURE_ADJUSTMENT_STEP_PCT = 5.0
+SOFT_TEMPERATURE_ADJUSTMENT_INTERVAL_S = 30.0
+SOFT_TEMPERATURE_ADJUSTMENT_STEP_PCT = 10.0
 SOFT_TEMPERATURE_TRIGGER_MARGIN_C = 0.2
 SOFT_TEMPERATURE_RELEASE_MARGIN_C = 0.2
 PHASE_SETTINGS_SYNC_INTERVAL_S = 60.0
@@ -601,6 +601,10 @@ class FanPidController:
 
         # Slow ramp of commanded min=max speed.
         ramp_per_min = float(pid_cfg.get("ramp_pct_per_min", 15.0))
+        if soft_temperature_hot:
+            # Above the soft temperature ceiling, reach the temperature
+            # correction promptly instead of applying the quiet PID ramp.
+            ramp_per_min = max(ramp_per_min, 60.0)
         if self._cmd_speed is None:
             start = float(fan_actual) if fan_actual is not None else fan_min
             self._cmd_speed = max(fan_min, min(fan_max, start))
@@ -859,7 +863,7 @@ class FanPidController:
         weight_pct_per_c: float,
         now: float,
     ) -> float:
-        """Move the fan bonus toward its temperature target every five minutes."""
+        """Move the fan bonus toward its temperature target every 30 seconds."""
         if not hot or temperature_c is None or soft_max_c is None:
             self._reset_soft_temperature_boost()
             return 0.0

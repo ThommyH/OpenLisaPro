@@ -272,7 +272,7 @@
             <div class="flow-arrow" aria-hidden="true">↓ <span>requested speed</span></div>
             <div class="flow-decision" data-flow-step="soft-temperature-check"><strong>Is inside temperature above the soft maximum?</strong></div>
             <div class="flow-branches">
-              <div class="flow-outcome" data-flow-branch="soft-temperature-adjust"><b>Yes · Soft limit exceeded</b><span>Start with a small fan correction 0.2°C above the soft maximum and keep it active until temperature falls 0.2°C below the limit. Every five minutes, adjust the correction by up to 5 points toward the temperature-based target.</span></div>
+              <div class="flow-outcome" data-flow-branch="soft-temperature-adjust"><b>Yes · Soft limit exceeded</b><span>Start with a fan correction 0.2°C above the soft maximum and keep it active until temperature falls 0.2°C below the limit. Every 30 seconds, adjust the correction by up to 10 points toward the temperature-based target.</span></div>
               <div class="flow-outcome" data-flow-branch="soft-temperature-hold"><b>No</b><span>Keep the VPD fan request unchanged. A soft minimum never lowers the VPD request. The hard maximum remains a separate safety override.</span></div>
             </div>
             <div class="flow-arrow" aria-hidden="true">↓ <span>combined request</span></div>
@@ -358,7 +358,7 @@
               <label title="VPD error range treated as close enough to target. Increase to tolerate a wider VPD variation and reduce small fan adjustments; lower it to control more tightly, with a greater chance of frequent changes.">
                 Deadband <input class="mono" type="number" step="0.01" id="pidDeadband" />
               </label>
-              <label title="Sets the maximum soft temperature fan adjustment at each ten-minute review. Small temperature changes are ignored. Zero disables soft temperature boost; the per-stage maximum is an absolute percentage-point cap.">
+              <label title="Sets the maximum soft temperature fan adjustment every 30 seconds. Small temperature changes are ignored. Zero disables soft temperature boost; the per-stage maximum is an absolute percentage-point cap.">
                 Temperature boost step <input class="mono" type="number" min="0" max="20" step="0.1" id="pidTemperatureWeight" />
               </label>
             </div>

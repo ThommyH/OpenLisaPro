@@ -2,6 +2,12 @@
 
 Notable changes to OpenLisaPro are recorded here. Dates use the release day.
 
+## [0.1.77] - 2026-12-07
+
+### Changed
+
+- Increase the soft temperature fan boost every 30 seconds by up to 10 points and ramp faster while the soft temperature limit is active.
+
 ## [0.1.76] - 2026-11-19
 
 ### Changed
