@@ -118,6 +118,41 @@ paths:
                 sample:
                   externalValue: ./examples/info.json
 
+  /api/stepper/status:
+    get:
+      tags: [status]
+      summary: Read LED panel motor position and movement state
+      operationId: getStepperStatus
+      responses:
+        "200":
+          description: Motor position in millimetres and travel range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StepperStatus"
+
+  /api/stepper/jog:
+    post:
+      tags: [settings]
+      summary: Move the LED panel by a relative distance
+      description: Jog is relative; use /api/stepper/status to read the resulting position.
+      operationId: jogStepper
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StepperJogRequest"
+      responses:
+        "200":
+          description: Motion command accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+        "400":
+          description: Invalid JSON or direction
+
   /api/grow:
     post:
       tags: [grow]
@@ -266,8 +301,8 @@ paths:
       tags: [settings]
       summary: Get grow phase climate schedules
       description: |
-        Typically three phases (Seedling / Vegetative / Flowering) with day/night/night_silent
-        climate setpoints and light schedules.
+        Firmware 1.3.5 returns flat stage targets and schedules. Older firmware
+        may return nested day/night/night_silent climate settings.
       operationId: getPhases
       responses:
         "200":
@@ -285,7 +320,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PhasesResponse"
+              $ref: "#/components/schemas/PhasesUpdate"
       responses:
         "200":
           description: Saved
@@ -799,13 +834,61 @@ components:
           $ref: "#/components/schemas/PhaseSchedule"
         settings:
           type: object
+          description: Firmware 1.3.5 uses flat stage settings (dayStart, dayEnd, ledStart, ledEnd, distStart, distEnd, lightHours, sunriseMin, sunsetMin, vpdMin, vpdMax, vpdMinStart, vpdMaxStart, vpdRampDays, fanExhaustMin, fanExhaustMax). Older firmware may return nested day/night mode objects.
           properties:
+            dayStart:
+              type: integer
+            dayEnd:
+              type: integer
+            ledStart:
+              type: number
+            ledEnd:
+              type: number
+            distStart:
+              type: number
+            distEnd:
+              type: number
+            lightHours:
+              type: number
+            sunriseMin:
+              type: integer
+            sunsetMin:
+              type: integer
+            vpdMin:
+              type: number
+            vpdMax:
+              type: number
+            vpdMinStart:
+              type: number
+            vpdMaxStart:
+              type: number
+            vpdRampDays:
+              type: integer
+            fanExhaustMin:
+              type: number
+            fanExhaustMax:
+              type: number
             day:
               $ref: "#/components/schemas/PhaseModeSettings"
             night:
               $ref: "#/components/schemas/PhaseModeSettings"
             night_silent:
               $ref: "#/components/schemas/PhaseModeSettings"
+
+    PhasesUpdate:
+      type: object
+      required: [phases, profi_mode, fan_circ]
+      properties:
+        phases:
+          type: array
+          items:
+            $ref: "#/components/schemas/Phase"
+        profi_mode:
+          type: boolean
+        fan_circ:
+          type: number
+          minimum: 0
+          maximum: 100
 
     PhasesResponse:
       type: object
@@ -910,6 +993,19 @@ components:
           type: boolean
         max_travel_mm:
           type: number
+
+    StepperJogRequest:
+      type: object
+      required: [dir, mm]
+      properties:
+        dir:
+          type: string
+          enum: [up, down]
+        mm:
+          type: number
+          minimum: 0.1
+          maximum: 100
+          default: 10
 
     HealthModules:
       type: object

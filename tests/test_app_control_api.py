@@ -107,6 +107,38 @@ def test_control_get_and_post(tmp_path: Path):
     assert again["temperature_soft_limits"]["0"]["max_temp_c"] == 26.0
 
 
+def test_stepper_proxy_status_and_relative_jog(tmp_path: Path, monkeypatch):
+    class FakeClient:
+        calls = []
+
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def stepper_status(self):
+            return {"ok": True, "pos_mm": 120.0, "moving": False, "max_travel_mm": 435.0}
+
+        def stepper_jog(self, direction, distance_mm):
+            self.calls.append((direction, distance_mm))
+            return {"ok": True}
+
+    monkeypatch.setattr("lisa_pro_ui.app.LisaProClient", FakeClient)
+    app = create_app(data_dir=tmp_path, start_controller=False)
+    client = app.test_client()
+
+    assert client.get("/api/proxy/stepper").get_json()["pos_mm"] == 120.0
+    moved = client.post("/api/proxy/stepper/jog", json={"dir": "up", "mm": 12.5})
+    assert moved.status_code == 200
+    assert FakeClient.calls == [("up", 12.5)]
+    assert client.post("/api/proxy/stepper/jog", json={"dir": "side", "mm": 10}).status_code == 400
+    assert client.post("/api/proxy/stepper/jog", json={"dir": "down", "mm": 101}).status_code == 400
+
+
 def test_silent_toggle_preserves_device_silent_fan_bounds(tmp_path, monkeypatch):
     class FakeClient:
         silent = {

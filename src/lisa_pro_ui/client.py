@@ -154,11 +154,29 @@ class LisaProClient:
     def set_door_actions(self, settings: Mapping[str, Any]) -> dict[str, Any]:
         return self.post("/api/settings/door_actions", json=dict(settings))
 
+    def stepper_status(self) -> dict[str, Any]:
+        return self.get("/api/stepper/status")
+
+    def stepper_jog(self, direction: str, distance_mm: float = 10.0) -> dict[str, Any]:
+        if direction not in {"up", "down"}:
+            raise ValueError("direction must be 'up' or 'down'")
+        return self.post("/api/stepper/jog", json={"dir": direction, "mm": float(distance_mm)})
+
     def get_phases(self) -> dict[str, Any]:
         return self.get("/api/settings/phases")
 
     def set_phases(self, phases: Mapping[str, Any] | list[Any]) -> dict[str, Any]:
-        payload = phases if isinstance(phases, Mapping) and "phases" in phases else {"phases": phases}
+        payload = dict(phases) if isinstance(phases, Mapping) and "phases" in phases else {"phases": phases}
+        # Firmware 1.3.5 requires these global controls alongside the phase list.
+        # The phases GET response omits them, so recover them from status when a
+        # caller only has a phase payload.
+        if "profi_mode" not in payload or "fan_circ" not in payload:
+            try:
+                status = self.status()
+            except Exception:
+                status = {}
+            payload.setdefault("profi_mode", bool((status.get("grow") or {}).get("profi_mode", False)))
+            payload.setdefault("fan_circ", status.get("global_fan_circ", 50))
         return self.post("/api/settings/phases", json=payload)
 
     def reset_phases(self) -> dict[str, Any]:

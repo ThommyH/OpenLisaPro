@@ -367,11 +367,11 @@ def test_soft_temperature_boost_ignores_small_changes_and_moves_in_small_steps(t
             now=now,
         )
 
-    assert adjust(0, 26.0) == 5.0
-    assert adjust(299, 26.1) == 5.0  # No adjustment before five minutes.
-    assert adjust(300, 26.31) == 10.0  # Move 5 points toward the temperature target.
-    assert adjust(600, 25.3) == 5.0  # Back off 5 points toward the 4.5-point target.
-    assert adjust(900, 25.3) == 4.5  # Reach the remaining 4.5-point target.
+    assert adjust(0, 26.0) == 10.0
+    assert adjust(29, 26.1) == 10.0  # No adjustment before 30 seconds.
+    assert adjust(30, 26.31) == 19.65  # Follow the temperature weighted target.
+    assert adjust(60, 25.3) == 9.65  # Reduce toward the new 4.5 point target.
+    assert adjust(90, 25.3) == 4.5  # Reach the remaining target.
     assert adjust(1200, 25.0) == 0.0  # Clear the boost at the soft maximum.
 
 

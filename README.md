@@ -12,6 +12,7 @@ The browser communicates with the local Flask app, which proxies requests to the
 
 - Monitor inside and outside temperature, humidity, dew point, VPD, grow stage, and device status.
 - Estimate daily light integral (DLI) from ToF distance, LED output, the active phase's light schedule, and FluxShield Habibi 150 Enhanced PPFD data.
+- Read the LED panel position and jog its motor up or down by a chosen distance.
 - Open stage-based VPD reference ranges and a chart from the inside VPD reading.
 - Configure per-stage fan limits, VPD targets, temperature limits, LED levels, and light schedules.
 - Optionally control exhaust fan speed with a local PID loop and temperature protection.

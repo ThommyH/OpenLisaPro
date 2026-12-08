@@ -2,6 +2,20 @@
 
 Notable changes to OpenLisaPro are recorded here. Dates use the release day.
 
+## [1.0.1] - 2026-12-08
+
+### Added
+
+- Add dashboard controls to jog the LED panel motor by a selected distance and display its current position.
+
+## [1.0.0] - 2026-12-08
+
+### Changed
+
+- Add compatibility with Lisa Pro firmware 1.3.5 phase settings, including flat stage targets and the required global `profi_mode` and `fan_circ` fields on writes.
+- Seed local fan, VPD, and LED controls from the new firmware fields.
+- Start the 1.0 major release series.
+
 ## [0.1.77] - 2026-12-07
 
 ### Changed

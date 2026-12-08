@@ -114,10 +114,10 @@ def test_saved_settings_update_device_and_drive_fan_calculation(tmp_path, monkey
     controller._tick(first)
     hot_state = client.get("/api/control").get_json()["state"]
     assert hot_state["temperature_soft_triggered"] is True
-    assert hot_state["temperature_adjustment_pct"] == 5.0
+    assert hot_state["temperature_adjustment_pct"] == 10.0
     assert hot_state["fan_ramp_target"] > hot_state["fan_vpd_request"]
 
-    for expected_boost in (10.0, 15.0):
+    for expected_boost in (20.0, 30.0):
         controller._soft_temperature_adjusted_at = time.time() - 301
         controller._tick(controller.store.get())
         rising_state = client.get("/api/control").get_json()["state"]
@@ -125,7 +125,7 @@ def test_saved_settings_update_device_and_drive_fan_calculation(tmp_path, monkey
         assert rising_state["temperature_adjustment_pct"] == expected_boost
 
     # Continue adjusting toward the configured temperature response every five minutes.
-    for expected_boost in (20.0, 25.0, 30.0):
+    for expected_boost in (30.0, 30.0, 30.0):
         controller._soft_temperature_adjusted_at = time.time() - 301
         controller._tick(controller.store.get())
         steady_state = client.get("/api/control").get_json()["state"]
@@ -138,7 +138,7 @@ def test_saved_settings_update_device_and_drive_fan_calculation(tmp_path, monkey
     controller._soft_temperature_adjusted_at = time.time() - 301
     controller._tick(controller.store.get())
     falling_state = client.get("/api/control").get_json()["state"]
-    assert falling_state["temperature_adjustment_pct"] == 25.0
+    assert falling_state["temperature_adjustment_pct"] == 24.0
 
     # Lowering the soft maximum starts a fresh adjustment sequence.
     saved = save_settings(fan_min=10, fan_max=70, vpd_min=0.4, soft_max=22, boost=30)
@@ -146,7 +146,7 @@ def test_saved_settings_update_device_and_drive_fan_calculation(tmp_path, monkey
     controller._tick(saved.get_json()["config"])
     retried = client.get("/api/control").get_json()["state"]
     assert retried["temperature_soft_triggered"] is True
-    assert retried["temperature_adjustment_pct"] == 5.0
+    assert retried["temperature_adjustment_pct"] == 10.0
 
     # When outside-air dew point indicates ventilation can raise VPD toward
     # this target, the controller requests more than the configured minimum.

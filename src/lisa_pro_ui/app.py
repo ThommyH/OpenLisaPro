@@ -691,6 +691,32 @@ def create_app(
         except Exception as exc:
             return _err(exc)
 
+    @app.get("/api/proxy/stepper")
+    def proxy_stepper_status():
+        try:
+            with client() as c:
+                return _ok(c.stepper_status())
+        except Exception as exc:
+            return _err(exc)
+
+    @app.post("/api/proxy/stepper/jog")
+    def proxy_stepper_jog():
+        body = request.get_json(force=True, silent=True) or {}
+        direction = str(body.get("dir", ""))
+        if direction not in {"up", "down"}:
+            return jsonify({"error": "dir must be 'up' or 'down'"}), 400
+        try:
+            distance_mm = float(body.get("mm", 10))
+        except (TypeError, ValueError):
+            return jsonify({"error": "mm must be a number between 0.1 and 100"}), 400
+        if not math.isfinite(distance_mm) or not 0.1 <= distance_mm <= 100:
+            return jsonify({"error": "mm must be a number between 0.1 and 100"}), 400
+        try:
+            with client() as c:
+                return _ok(c.stepper_jog(direction, distance_mm))
+        except Exception as exc:
+            return _err(exc)
+
     @app.post("/api/dli-estimate")
     def dli_estimate():
         body = request.get_json(force=True, silent=True) or {}

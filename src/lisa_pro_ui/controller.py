@@ -776,6 +776,14 @@ class FanPidController:
                 if target_phase is None:
                     raise LisaProError("No phases available to apply manual settings")
                 settings = target_phase.setdefault("settings", {})
+                if not any(isinstance(settings.get(m), dict) for m in ("day", "day_silent", "night", "night_silent")):
+                    settings["fanExhaustMin"] = fan_pct
+                    settings["fanExhaustMax"] = fan_pct
+                    settings["ledStart"] = led_pct
+                    client.set_phases({"phases": updated})
+                    phases[:] = deepcopy(updated)
+                    self._last_phase_snapshot = deepcopy(updated)
+                    return
                 mode_settings = settings.setdefault(mode, {})
                 changed = False
                 for field, value in (("fan_min", fan_pct), ("fan_max", fan_pct), ("led", led_pct)):
@@ -818,6 +826,13 @@ class FanPidController:
                     raise LisaProError("No phases available to update fan speed")
 
                 settings = target_phase.setdefault("settings", {})
+                if not any(isinstance(settings.get(m), dict) for m in ("day", "day_silent", "night", "night_silent")):
+                    settings["fanExhaustMin"] = float(fan_min)
+                    settings["fanExhaustMax"] = float(fan_max)
+                    client.set_phases({"phases": updated})
+                    phases[:] = deepcopy(updated)
+                    self._last_phase_snapshot = updated
+                    return
                 mode_settings = settings.setdefault(mode, {})
                 mode_settings["fan_min"] = float(fan_min)
                 mode_settings["fan_max"] = float(fan_max)
@@ -904,7 +919,11 @@ class FanPidController:
         value = configured.get(led_mode)
         if value is None:
             phase = next((p for p in phases if int(p.get("id", -1)) == int(phase_id)), None)
-            value = (((phase or {}).get("settings") or {}).get(led_mode) or {}).get("led")
+            settings = (phase or {}).get("settings") or {}
+            if not any(isinstance(settings.get(m), dict) for m in ("day", "day_silent", "night", "night_silent")):
+                value = settings.get("ledStart")
+            else:
+                value = (settings.get(led_mode) or {}).get("led")
         return FanPidController._safe_float(value)
 
     def _write_temperature_led(
@@ -918,6 +937,12 @@ class FanPidController:
                 if target is None:
                     return
                 settings = target.setdefault("settings", {})
+                if not any(isinstance(settings.get(m), dict) for m in ("day", "day_silent", "night", "night_silent")):
+                    settings["ledStart"] = max(0.0, min(100.0, float(pct)))
+                    client.set_phases({"phases": updated})
+                    phases[:] = deepcopy(updated)
+                    self._last_phase_snapshot = deepcopy(updated)
+                    return
                 mode_settings = settings.setdefault(led_mode, {})
                 value = max(0.0, min(100.0, float(pct)))
                 if self._safe_float(mode_settings.get("led")) == value:
@@ -954,6 +979,35 @@ class FanPidController:
                     circ_fan_modes = circ_fan_map.get(phase_id) or {}
                     vpd_modes = vpd_map.get(phase_id) or {}
                     settings = phase.setdefault("settings", {})
+                    flat_firmware = not any(isinstance(settings.get(mode), dict) for mode in ("day", "day_silent", "night", "night_silent"))
+                    if flat_firmware:
+                        # 1.3.5 has one stage-wide target set; local day controls
+                        # map to those values while night/silent are firmware modes.
+                        fan = fan_modes.get("day") or {}
+                        if include_fan_limits:
+                            for source, target in (("fan_min", "fanExhaustMin"), ("fan_max", "fanExhaustMax")):
+                                value = self._safe_float(fan.get(source))
+                                if value is not None and self._safe_float(settings.get(target)) != value:
+                                    settings[target] = value
+                                    changed = True
+                        vpd = vpd_modes.get("day") or {}
+                        for source, target in (("vpd_min", "vpdMin"), ("vpd_max", "vpdMax")):
+                            value = self._safe_float(vpd.get(source))
+                            if value is not None and self._safe_float(settings.get(target)) != value:
+                                settings[target] = value
+                                changed = True
+                        led = self._safe_float(led_modes.get("day"))
+                        if led is not None and self._safe_float(settings.get("ledStart")) != led:
+                            settings["ledStart"] = led
+                            changed = True
+                        schedule = schedule_map.get(phase_id)
+                        if isinstance(schedule, dict):
+                            phase_schedule = phase.setdefault("schedule", {})
+                            for field in ("on", "off"):
+                                if field in schedule and phase_schedule.get(field) != str(schedule[field]):
+                                    phase_schedule[field] = str(schedule[field])
+                                    changed = True
+                        continue
                     has_native_day_silent = isinstance(settings.get("day_silent"), dict)
                     for mode in ("day", "day_silent", "night", "night_silent"):
                         bucket = settings.setdefault(mode, {})

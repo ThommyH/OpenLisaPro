@@ -145,13 +145,14 @@ class ConfigStore:
             for phase in phases or []:
                 phase_id = str(phase.get("id", 0))
                 settings = phase.get("settings") or {}
+                flat_settings = not any(isinstance(settings.get(mode), dict) for mode in MODES)
                 bucket = limits.setdefault(phase_id, {})
                 circ_bucket = circ_limits.setdefault(phase_id, {})
                 led_bucket = led.setdefault(phase_id, {})
                 vpd_bucket = vpd.setdefault(phase_id, {})
                 for mode in MODES:
                     source_mode = "day" if mode == "day_silent" else mode
-                    m = settings.get(mode) or settings.get(source_mode) or {}
+                    m = (settings if flat_settings else settings.get(mode) or settings.get(source_mode) or {})
                     if mode not in circ_bucket:
                         circ_bucket[mode] = {
                             "fan_circ_min": float(m.get("fan_circ_min", 0)),
@@ -164,14 +165,14 @@ class ConfigStore:
                             bucket[mode] = {"fan_min": 10.0, "fan_max": 25.0}
                         else:
                             bucket[mode] = {
-                                "fan_min": float(source_limits.get("fan_min", m.get("fan_min", 20))),
-                                "fan_max": float(source_limits.get("fan_max", m.get("fan_max", 80))),
+                                "fan_min": float(source_limits.get("fan_min", m.get("fanExhaustMin", m.get("fan_min", 20)))),
+                                "fan_max": float(source_limits.get("fan_max", m.get("fanExhaustMax", m.get("fan_max", 80)))),
                             }
                         changed = True
                     if mode not in vpd_bucket:
                         source_targets = vpd_bucket.get(source_mode) or {}
-                        lo = float(source_targets.get("vpd_min", m.get("vpd_min", 0.8)))
-                        hi = float(source_targets.get("vpd_max", m.get("vpd_max", 1.2)))
+                        lo = float(source_targets.get("vpd_min", m.get("vpdMin", m.get("vpd_min", 0.8))))
+                        hi = float(source_targets.get("vpd_max", m.get("vpdMax", m.get("vpd_max", 1.2))))
                         if lo > hi:
                             lo, hi = hi, lo
                         vpd_bucket[mode] = {"vpd_min": lo, "vpd_max": hi}
@@ -180,7 +181,7 @@ class ConfigStore:
                         if mode in ("night", "night_silent"):
                             led_bucket[mode] = 0.0
                         else:
-                            led_value = m.get("led")
+                            led_value = m.get("ledStart", m.get("led"))
                             if mode == "day_silent":
                                 day_led = (((phase.get("settings") or {}).get("day") or {}).get("led", 0))
                                 led_value = day_led * 0.5

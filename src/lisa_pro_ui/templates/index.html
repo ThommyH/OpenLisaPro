@@ -157,6 +157,23 @@
         </div>
       </section>
 
+      <section class="stepper-panel" aria-label="LED distance controls">
+        <div class="stepper-position">
+          <span class="label" data-i18n="LED panel position">LED panel position</span>
+          <strong class="mono" id="stepperPosition">—</strong>
+          <span class="stepper-range mono" id="stepperRange"></span>
+        </div>
+        <label class="stepper-step">
+          <span data-i18n="Move distance">Move distance</span>
+          <span class="stepper-input-wrap"><input class="mono" id="stepperMoveMm" type="number" min="0.1" max="100" step="1" value="10" /><span>mm</span></span>
+        </label>
+        <div class="stepper-actions">
+          <button type="button" class="btn ghost small" id="stepperUp" data-i18n="Move up">Move up</button>
+          <button type="button" class="btn ghost small" id="stepperDown" data-i18n="Move down">Move down</button>
+        </div>
+        <p class="stepper-note" data-i18n="Up raises the panel; down lowers it.">Up raises the panel; down lowers it.</p>
+      </section>
+
       <section class="grow-strip" id="growStrip">
         <div>
           <span class="label">Grow day</span>

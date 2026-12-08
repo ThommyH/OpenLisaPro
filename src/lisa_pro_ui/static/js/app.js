@@ -519,6 +519,11 @@
     const max = s.stepper && s.stepper.max_travel_mm;
     $("panelVal").textContent = pos == null ? "—" : `${fmt1(pos)} mm`;
     setBar("panelBar", max ? (pos / max) * 100 : 0);
+    $("stepperPosition").textContent = pos == null ? "—" : `${fmt1(pos)} mm`;
+    $("stepperRange").textContent = max == null ? "" : `/ ${fmt1(max)} mm`;
+    const moving = !!(s.stepper && (s.stepper.moving || s.stepper.homing));
+    $("stepperUp").disabled = moving || pos == null || Number(pos) <= 0;
+    $("stepperDown").disabled = moving || (max != null && pos != null && Number(pos) >= Number(max));
   }
 
   function updateGrowStrip(s) {
@@ -1685,6 +1690,25 @@
       state.busy = false;
     }
   }
+
+  async function jogStepper(direction) {
+    const amount = Number($("stepperMoveMm").value);
+    if (!Number.isFinite(amount) || amount < 0.1 || amount > 100) {
+      toast("Move distance must be between 0.1 and 100 mm");
+      return;
+    }
+    await withBusy(async () => {
+      await api("/api/proxy/stepper/jog", {
+        method: "POST",
+        body: JSON.stringify({ dir: direction, mm: amount }),
+      });
+      toast(direction === "up" ? "LED panel moving up" : "LED panel moving down");
+      await refreshStatus();
+    });
+  }
+
+  $("stepperUp").addEventListener("click", () => jogStepper("up"));
+  $("stepperDown").addEventListener("click", () => jogStepper("down"));
 
   $("btnGrow").addEventListener("click", () =>
     withBusy(async () => {

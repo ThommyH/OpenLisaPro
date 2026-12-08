@@ -261,3 +261,19 @@ def test_reset_uses_fifteen_percent_ramp_default(tmp_path):
     store = ConfigStore(tmp_path / "control.json")
     store.update({"pid": {"ramp_pct_per_min": 3}})
     assert store.reset()["pid"]["ramp_pct_per_min"] == 15.0
+
+
+def test_seed_fan_limits_from_firmware_135_flat_phase(tmp_path: Path):
+    store = ConfigStore(tmp_path / "control.json")
+    store.ensure_fan_limits_from_phases([{
+        "id": 0,
+        "settings": {
+            "dayStart": 1, "dayEnd": 14, "ledStart": 20, "ledEnd": 40,
+            "vpdMin": 0.4, "vpdMax": 0.8,
+            "fanExhaustMin": 20, "fanExhaustMax": 60,
+        },
+    }])
+    config = store.get()
+    assert config["fan_limits"]["0"]["day"] == {"fan_min": 20.0, "fan_max": 60.0}
+    assert config["vpd_targets"]["0"]["day"] == {"vpd_min": 0.4, "vpd_max": 0.8}
+    assert config["led"]["0"]["day"] == 20.0
